@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>DDOS Monitor</title>
+<style>
+body{
+    background:#020617;
+    color:#e5e7eb;
+    font-family:Arial;
+    text-align:center;
+    padding-top:30px;
+}
+.box{
+    width:420px;
+    margin:auto;
+    background:#0f172a;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 0 15px #38bdf8;
+}
+.stat{
+    text-align:left;
+    margin:8px 0;
+}
+.ddos{
+    color:#f87171;
+    font-weight:bold;
+}
+.ok{
+    color:#4ade80;
+}
+</style>
+</head>
+<body>
+
+<div class="box">
+<h2>🛡️ DDOS MONITOR</h2>
+
+<div class="stat">🌐 IP User : <span id="ip">loading...</span></div>
+<div class="stat">🔄 Jumlah Refresh : <span id="refresh">0</span></div>
+<div class="stat">⚠️ Jumlah DDOS : <span id="ddos">0</span></div>
+<div class="stat">📈 Rate per DDOS : <span id="rate">0</span>/menit</div>
+<div class="stat">🚨 Status : <span id="status" class="ok">NORMAL</span></div>
+
+</div>
+
+<script>
+// ================= CONFIG TELEGRAM =================
+const BOT_TOKEN = "8423696796:AAE5Q8S1ZqdGas7Gea89CVjkzPZVcU9MZ94";
+const CHAT_ID   = "6460579707";
+
+// ================= CONFIG LIMIT =================
+const LIMIT = 1;   // hit
+const WINDOW = 2;  // detik
+
+// ================= GET IP =================
+fetch("https://api.ipify.org?format=json")
+.then(r=>r.json())
+.then(d=>{
+    document.getElementById("ip").innerText = d.ip;
+});
+
+// ================= STORAGE =================
+let hits = JSON.parse(localStorage.getItem("hits") || "[]");
+let ddosCount = parseInt(localStorage.getItem("ddos") || "0");
+
+const now = Math.floor(Date.now()/1000);
+hits.push(now);
+hits = hits.filter(t => t > now - WINDOW);
+localStorage.setItem("hits", JSON.stringify(hits));
+
+// ================= HITUNG =================
+const refreshCount = hits.length;
+const rate = refreshCount;
+
+document.getElementById("refresh").innerText = refreshCount;
+document.getElementById("rate").innerText = rate;
+
+// ================= DDOS DETECT =================
+if(rate > LIMIT){
+    ddosCount++;
+    localStorage.setItem("ddos", ddosCount);
+    document.getElementById("ddos").innerText = ddosCount;
+    document.getElementById("status").innerText = "DDOS TERDETEKSI";
+    document.getElementById("status").className = "ddos";
+
+    sendTelegram(`🚨 DDOS ALERT
+IP: ${document.getElementById("ip").innerText}
+Hit/menit: ${rate}
+Jumlah DDOS: ${ddosCount}`);
+}else{
+    document.getElementById("ddos").innerText = ddosCount;
+}
+
+// ================= TELEGRAM =================
+function sendTelegram(msg){
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(msg)}`);
+}
+</script>
+
+</body>
+</html>
